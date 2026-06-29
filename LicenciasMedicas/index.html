@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LicenciasMedicas — Control de Licencias</title>
+  <link rel="stylesheet" href="css/reset.css" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <header class="app-header">
+    <a href="../index.html" style="color:inherit;text-decoration:none;opacity:.7;font-size:.85rem;white-space:nowrap;margin-right:var(--space-md)">← Volver</a>
+    <div class="app-header__brand">
+      <span class="app-header__brand-icon">🩺</span>
+      <span>LicenciasMedicas</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:var(--space-sm)">
+      <button class="btn btn--ghost" id="btnNuevoTrabajador">👤 + Trabajador</button>
+    </div>
+  </header>
+
+  <nav class="app-tabs">
+    <button class="app-tab app-tab--active" data-view="viewDashboard">📊 Dashboard</button>
+    <button class="app-tab" data-view="viewLicencias">📋 Licencias</button>
+  </nav>
+
+  <!-- ===== DASHBOARD ===== -->
+  <section class="app-view app-view--active" id="viewDashboard">
+
+    <div class="dashboard-summary">
+      <div class="card card--active">
+        <div class="card__label">Activas Hoy</div>
+        <div class="card__value" style="color:var(--color-primary)" id="dashActivas">0</div>
+      </div>
+      <div class="card card--days">
+        <div class="card__label">Días Perdidos (Mes)</div>
+        <div class="card__value" style="color:var(--color-danger)" id="dashDias">0</div>
+      </div>
+      <div class="card card--total">
+        <div class="card__label">Licencias del Mes</div>
+        <div class="card__value" style="color:var(--color-success)" id="dashTotal">0</div>
+      </div>
+      <div class="card card--avg">
+        <div class="card__label">Duración Promedio</div>
+        <div class="card__value" style="color:#f39c12" id="dashAvg">0</div>
+      </div>
+    </div>
+
+    <div id="dashAlertas"></div>
+
+    <div class="dashboard-chart-row">
+      <div class="chart-container">
+        <div class="chart-container__title">Licencias por Tipo (Mes)</div>
+        <canvas id="donaChart"></canvas>
+      </div>
+      <div class="chart-container">
+        <div class="chart-container__title">Licencias Activas Hoy</div>
+        <div id="dashActivasList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LICENCIAS ===== -->
+  <section class="app-view" id="viewLicencias">
+
+    <div class="licencias-toolbar">
+      <button class="btn btn--primary" id="btnNuevaLicencia">+ Nueva Licencia</button>
+      <div class="licencias-filters">
+        <select class="form-select" id="filterTipo" style="width:auto">
+          <option value="">Todos los tipos</option>
+        </select>
+        <select class="form-select" id="filterEstado" style="width:auto">
+          <option value="">Todos los estados</option>
+          <option value="activa">Activa</option>
+          <option value="finalizada">Finalizada</option>
+        </select>
+        <select class="form-select" id="filterTrabajador" style="width:auto"></select>
+        <input class="form-input" type="date" id="filterFechaDesde" style="width:auto;padding:var(--space-xs) var(--space-sm)" title="Desde" />
+        <input class="form-input" type="date" id="filterFechaHasta" style="width:auto;padding:var(--space-xs) var(--space-sm)" title="Hasta" />
+      </div>
+    </div>
+
+    <div class="licencias-table-wrap">
+      <div id="licenciasList"></div>
+    </div>
+  </section>
+
+  <!-- ===== MODAL: TRABAJADOR ===== -->
+  <div class="modal-overlay" id="trabOverlay">
+    <div class="modal">
+      <div class="modal__header">
+        <h2 class="modal__title" id="trabFormTitle">Nuevo Trabajador</h2>
+        <button class="btn btn--secondary btn--sm" id="trabFormCancel">✕</button>
+      </div>
+      <form class="modal__body" id="trabForm">
+        <div class="form-group">
+          <label class="form-label" for="trabDocumento">Documento (RUT)</label>
+          <input class="form-input" type="text" id="trabDocumento" placeholder="12.345.678-9" maxlength="15" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="trabNombre">Nombre *</label>
+          <input class="form-input" type="text" id="trabNombre" placeholder="Nombre del trabajador" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="trabDepartamento">Departamento</label>
+          <input class="form-input" type="text" id="trabDepartamento" placeholder="Ej: Operaciones" />
+        </div>
+        <div class="modal__footer" style="padding:var(--space-md) 0 0">
+          <button type="button" class="btn btn--secondary" id="trabFormCancel2">Cancelar</button>
+          <button type="submit" class="btn btn--primary" id="trabFormSubmit">Agregar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: LICENCIA ===== -->
+  <div class="modal-overlay" id="licOverlay">
+    <div class="modal">
+      <div class="modal__header">
+        <h2 class="modal__title" id="licFormTitle">Nueva Licencia Médica</h2>
+        <button class="btn btn--secondary btn--sm" id="licFormCancel">✕</button>
+      </div>
+      <form class="modal__body" id="licForm">
+        <div class="form-group">
+          <label class="form-label" for="licTrabajador">Trabajador *</label>
+          <select class="form-select" id="licTrabajador" required></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="licTipo">Tipo de Licencia</label>
+            <select class="form-select" id="licTipo"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="licInstitucion">Institución</label>
+            <select class="form-select" id="licInstitucion">
+              <option value="publica">Pública (FONASA)</option>
+              <option value="privada">Privada (ISAPRE)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="licFechaInicio">Fecha Inicio *</label>
+            <input class="form-input" type="date" id="licFechaInicio" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="licFechaTermino">Fecha Término *</label>
+            <input class="form-input" type="date" id="licFechaTermino" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="licFolio">Folio / N° Documento</label>
+          <input class="form-input" type="text" id="licFolio" placeholder="Número de licencia" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="licMedico">Médico Tratante</label>
+          <input class="form-input" type="text" id="licMedico" placeholder="Nombre del médico" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="licDiagnostico">Diagnóstico</label>
+          <textarea class="form-textarea" id="licDiagnostico" placeholder="Descripción del diagnóstico" maxlength="300"></textarea>
+        </div>
+        <div class="modal__footer" style="padding:var(--space-md) 0 0">
+          <button type="button" class="btn btn--secondary" id="licFormCancel2">Cancelar</button>
+          <button type="submit" class="btn btn--primary" id="licFormSubmit">Crear Licencia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: LISTA TRABAJADORES (gestión) ===== -->
+  <div class="modal-overlay" id="trabListOverlay">
+    <div class="modal">
+      <div class="modal__header">
+        <h2 class="modal__title">Gestionar Trabajadores</h2>
+        <button class="btn btn--secondary btn--sm" id="trabListCancel">✕</button>
+      </div>
+      <div class="modal__body">
+        <button class="btn btn--primary btn--sm" id="btnNuevoTrabajadorDesdeLista" style="margin-bottom:var(--space-md)">+ Nuevo Trabajador</button>
+        <div id="trabajadoresList"></div>
+      </div>
+      <div class="modal__footer">
+        <button class="btn btn--secondary" id="trabListCancel2">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/licencias.js"></script>
+  <script src="js/trabajadores.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
